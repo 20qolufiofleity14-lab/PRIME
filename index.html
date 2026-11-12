@@ -139,6 +139,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
 .am-one{margin:8px 0 2px;padding:8px 10px;border-left:3px solid #f2c14e;background:var(--panel-2);border-radius:8px;font-weight:700}.am-one small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
 .am-st{display:flex;align-items:center;gap:8px;margin:16px 0 4px;font-weight:700;font-size:14px}.am-st b{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#f2c14e;color:#141414;font-size:12px}.am-st small{color:var(--muted);font-weight:400;font-size:11px}
 .am-x{margin-top:2px}
+.am-carry{display:block;width:100%;text-align:left;margin-top:4px;border-style:dashed}
 .am-pp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
 .am-pb{border:1px solid var(--line);background:var(--panel-2);border-radius:12px;padding:8px 4px;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit}
 .am-pb b{font-size:13px;color:var(--fg)}.am-pb small{font-size:10px}
@@ -257,7 +258,7 @@ const TODAY=()=>dkey(new Date());
 let D={v:2,start:"",identity:"30代でいちばんかっこよくなっていく",vision:["家族と全力で遊べる体力がある","患者さんの前で、いつも余裕がある","鏡を見て、悪くないと思える"],trigger:{when:"朝、体重を測ったら",what:"スクワットを10回する"},target:3,height:0,goalW:0,ex:null,log:{},w:{},rev:{},read:{},pil:{},good:{},sleep:{},groom:{},thanks:{}};
 try{ const r=localStorage.getItem(K); if(r) D=Object.assign(D,JSON.parse(r)); }catch(e){}
 if(!Array.isArray(D.ex)) D.ex=JSON.parse(JSON.stringify(EX_DEFAULT));
-["pil","good","sleep","groom","thanks","am"].forEach(k=>{ if(!D[k]||typeof D[k]!=="object") D[k]={}; });
+["pil","good","sleep","groom","thanks","am","nt"].forEach(k=>{ if(!D[k]||typeof D[k]!=="object") D[k]={}; });
 /* 睡眠は「その日の朝に終わった睡眠」で記録する形に変更。旧形式（その夜→翌朝）を1日後ろへずらす */
 if(!D.sleepV){ const ns={}; for(const k in D.sleep){ const a=k.split("-").map(Number); const d=new Date(a[0],a[1]-1,a[2]+1); ns[d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()]=D.sleep[k]; } D.sleep=ns; D.sleepV=2; } if(!Array.isArray(D.vision)) D.vision=[];
 /* 5つの柱：筋トレ以外の小さな行動も「なりたい自分への一票」 */
@@ -266,7 +267,7 @@ const PILLARS=[
   {id:"style", n:"STYLE", j:"見た目", h:"身だしなみ", go:"groomCard", c:"#f2c14e", auto:k=>!!(D.groom[k]&&D.groom[k].length)},
   {id:"social",n:"SOCIAL",j:"人",     h:"ありがとう", go:"nightCard", c:"#ff6a3d", auto:k=>!!(D.thanks[k]&&D.thanks[k].trim())},
   {id:"learn", n:"LEARN", j:"学び",   h:"学習", go:null,        c:"#4fc3f7", auto:k=>{ if(fuelDay(k)||amOf(k).ppr) return true; const sd=studyDays(); return !!(sd&&sd.has(k)); }},
-  {id:"mind",  n:"MIND",  j:"心",     h:"3行日記",   go:"nightCard", c:"#5ee6a0", auto:k=>!!(D.good[k]&&D.good[k].some(x=>x))||am3(k)||amJ(k)}
+  {id:"mind",  n:"MIND",  j:"心",     h:"3行日記", go:"nightCard", c:"#5ee6a0", auto:k=>goodOn(k)||am3(k)}
 ];
 function pillarOn(id,k){ const p=PILLARS.find(x=>x.id===id); return !!((D.pil[k]&&D.pil[k][id]) || (p.auto&&p.auto(k))); }
 function pillarCount(k){ return PILLARS.filter(p=>pillarOn(p.id,k)).length; }
@@ -283,9 +284,10 @@ if(!D.paper||typeof D.paper!=="object") D.paper={t:"",step:0,done:0};
 /* 朝の習慣：D.am[day]={g:[昨日よかったこと3つ],one:今日の一番大事なこと,j:ジャーナル,x:X投稿,ppr:論文の段階(1-3)/"abs"(学会抄録)} */
 const amOf=k=>D.am[k]||{};
 const amJ=k=>{ const a=amOf(k); return !!((a.j&&a.j.trim())||(a.one&&a.one.trim())); };
+const ntOf=k=>D.nt[k]||{};
+const goodOn=k=>!!(D.good[k]&&D.good[k].some(x=>x&&String(x).trim()));
 const am3=k=>{ const a=amOf(k); return !!(Array.isArray(a.g)&&a.g.some(x=>x&&x.trim())); };
-function amTotals(){ const ks=Object.keys(D.am); return {j:ks.filter(amJ).length, g:new Set([...ks.filter(am3),...Object.keys(D.good).filter(k=>Array.isArray(D.good[k])&&D.good[k].some(x=>x))]).size,
-  p:ks.filter(k=>D.am[k].ppr).length, x:ks.filter(k=>D.am[k].x).length, w:Object.keys(D.w).filter(k=>D.w[k]).length}; }
+function amTotals(){ const ks=Object.keys(D.am); return {m:ks.filter(amJ).length, n:new Set([...Object.keys(D.good).filter(goodOn),...ks.filter(am3)]).size, p:ks.filter(k=>D.am[k].ppr).length, x:ks.filter(k=>D.am[k].x).length, w:Object.keys(D.w).filter(k=>D.w[k]).length}; }
 function save(){ try{ localStorage.setItem(K,JSON.stringify(D)); }catch(e){} }
 save();
 try{ const h=localStorage.getItem("hub_home_url"); if(h) document.getElementById("homeLink").href=h; }catch(e){}
@@ -428,14 +430,20 @@ function today(){
     </div>
     <div class="card night" id="nightCard">
       <div class="eyebrow">NIGHT</div>
-      <h3>3行ポジティブ日記 <span class="small" style="color:#5ee6a0;font-weight:500">→ MIND</span></h3>
-      <p class="small muted" style="margin:0 0 4px">寝る前に、今日あった良いことを3つ。小さくていい。夜に書けなかった日は、明日の朝の MORNING でまとめて書けばOK。</p>
-      ${[0,1,2].map(i=>`<input class="txt gd" data-i="${i}" placeholder="${["例：朝、体重を測れた","例：患者さんに笑ってもらえた","例：ミニでも動けた"][i]}" value="${esc(gd[i]||"")}" style="margin-top:6px">`).join("")}
+      <h3>今日を締める <span class="small muted" style="font-weight:400">自分と向き合う時間</span></h3>
+      ${(()=>{ const a=amOf(k); if(!(a.one&&a.one.trim())) return ""; return `<label class="f" style="margin-top:6px">けさ決めた「一番大事なこと」</label><div class="am-one" style="margin-top:4px">${esc(a.one)}</div>
+        <div class="chips" style="margin-top:8px">${[["ok","✓ できた"],["half","△ ちょっと"],["next","→ 明日へ"]].map(([v,n])=>`<button class="chip od ${a.od===v?"on":""}" data-od="${v}">${n}</button>`).join("")}</div>`; })()}
+      <label class="f">今日よかったこと3つ <span style="color:#5ee6a0">→ MIND</span></label>
+      ${[0,1,2].map(i=>`<input class="txt gd" data-i="${i}" placeholder="${["例：外来で親御さんに安心してもらえた","例：子どもと遊んだ","例：ミニでも動けた"][i]}" value="${esc(gd[i]||"")}" style="margin-top:6px">`).join("")}
+      <label class="f">なぜうまくいった？（どれか1つに一言・任意）</label>
+      <input class="txt" id="ntWhy" placeholder="例：先に結論から説明したから" value="${esc(ntOf(k).why||"")}">
       <label class="f">今日のありがとう・声かけ（誰に／何を）<span style="color:#ff6a3d"> → SOCIAL</span></label>
       <input class="txt" id="thx" placeholder="例：看護師さんに夜勤のお礼を言った" value="${esc(D.thanks[k]||"")}">
+      <label class="f">明日に持ち越すこと（書いて手放す）</label>
+      <input class="txt" id="ntCarry" placeholder="例：SGA論文の本文" value="${esc(ntOf(k).carry||"")}">
       <div class="row" style="margin-top:10px;gap:10px">
-        <div style="flex:1"><label class="f" style="margin-top:0">昨夜寝た時間</label><input class="txt" id="slBed" type="time" value="${esc(sl.bed||"")}"></div>
-        <div style="flex:1"><label class="f" style="margin-top:0">けさ起きた時間</label><input class="txt" id="slWake" type="time" value="${esc(sl.wake||"")}"></div>
+        <div style="flex:1;min-width:0"><label class="f" style="margin-top:0">昨夜寝た時間</label><input class="txt" id="slBed" type="time" style="width:100%;min-width:0;box-sizing:border-box" value="${esc(sl.bed||"")}"></div>
+        <div style="flex:1;min-width:0"><label class="f" style="margin-top:0">けさ起きた時間</label><input class="txt" id="slWake" type="time" style="width:100%;min-width:0;box-sizing:border-box" value="${esc(sl.wake||"")}"></div>
       </div>
       ${sleepHours(k)!=null?`<p class="small muted" style="margin:6px 0 0">昨夜の睡眠 ${sleepHours(k)} 時間${sleepHours(k)>=7?" ・ 7時間クリア":" ・ 目安は7時間"}</p>`:""}
       <div style="text-align:right;margin-top:10px"><button class="cta" id="nightSave">今日を締める</button></div>
@@ -452,10 +460,12 @@ function today(){
     if(!had && D.groom[k]) toast("STYLE に一票"); const y=window.scrollY; today(); window.scrollTo(0,y); });
   document.getElementById("nightSave").onclick=()=>{ const g=[...app.querySelectorAll(".gd")].map(i=>i.value.trim()); D.good[k]=g;
     const tx=document.getElementById("thx").value.trim(); if(tx) D.thanks[k]=tx; else delete D.thanks[k];
+    const nt={why:document.getElementById("ntWhy").value.trim(),carry:document.getElementById("ntCarry").value.trim()}; Object.keys(nt).forEach(x=>{ if(!nt[x]) delete nt[x]; }); if(Object.keys(nt).length) D.nt[k]=nt; else delete D.nt[k];
     const bed=document.getElementById("slBed").value, wake=document.getElementById("slWake").value; if(bed||wake) D.sleep[k]={bed,wake}; save();
     toast(g.some(x=>x)?"今日を良い記憶で締めました。おやすみなさい":"記録しました"); today(); };
   app.querySelectorAll(".lvb").forEach(b=>b.onclick=()=>session(+b.dataset.lv));
   bindMorning(k);
+  app.querySelectorAll(".od").forEach(b=>b.onclick=()=>{ const a=D.am[k]=D.am[k]||{}; if(a.od===b.dataset.od) delete a.od; else a.od=b.dataset.od; save(); const y=window.scrollY; today(); window.scrollTo(0,y); });
   hdr();
   const rb=document.getElementById("restBtn"); if(rb) rb.onclick=()=>checkin(null);
   document.getElementById("readCard").onclick=()=>{ setTab("scroll"); openCard(todayCard()); };
@@ -464,20 +474,20 @@ function today(){
 /* ================= MORNING（朝の20〜30分） ================= */
 const PPR=[null,{n:"アブスト＋図",s:"1朝目"},{n:"本文",s:"2朝目"},{n:"Discussion",s:"3朝目"}];
 function morningCard(k){
-  const a=amOf(k), y=dkey(addDays(new Date(),-1)), T=amTotals(), g=a.g||["","",""], P=D.paper, nx=Math.min(3,(P.step||0)+1);
-  const tot=[["ジャーナル",T.j],["Three Good Things",T.g],["論文",T.p],["X投稿",T.x],["体重",T.w]];
+  const a=amOf(k), y=dkey(addDays(new Date(),-1)), T=amTotals(), P=D.paper, nx=Math.min(3,(P.step||0)+1), carry=(ntOf(y).carry||"").trim();
+  const tot=[["朝の方向",T.m],["夜の3行",T.n],["論文",T.p],["X投稿",T.x],["体重",T.w]];
   return `<div class="card am" id="amCard">
-    <div class="row" style="justify-content:space-between;align-items:baseline"><div><div class="eyebrow" style="color:#f2c14e">MORNING</div><h3 style="margin:2px 0 0">朝の20分</h3></div><span class="small muted">累計の日数・途切れてもリセットなし</span></div>
+    <div class="row" style="justify-content:space-between;align-items:baseline"><div><div class="eyebrow" style="color:#f2c14e">MORNING</div><h3 style="margin:2px 0 0">朝は、タスクに向かう時間</h3></div><span class="small muted">累計日数</span></div>
     <div class="am-tot">${tot.map(([n,v])=>`<span><b>${v}</b>${n}</span>`).join("")}</div>
-    ${a.one&&a.one.trim()?`<div class="am-one"><small>今日の一番大事なこと</small>${esc(a.one)}</div>`:""}
-    <div class="am-st"><b>1</b>ジャーナル <small>約3分</small></div>
-    <label class="f" style="margin-top:4px">昨日よかったこと3つ <span style="color:#5ee6a0">→ MIND</span></label>
-    ${[0,1,2].map(i=>`<input class="txt amg" data-i="${i}" placeholder="${["例：外来で親御さんに安心してもらえた","例：子どもと寝る前に笑った","例：ミニでも動けた"][i]}" value="${esc(g[i]||"")}" style="margin-top:6px">`).join("")}
-    <label class="f">今日の一番大事なこと1つ</label>
-    <input class="txt" id="amOne" placeholder="例：論文のDiscussionまで読み切る" value="${esc(a.one||"")}">
-    <label class="f">ひとこと（気になっていること・気分など、任意）</label>
-    <textarea class="txt" id="amJ" rows="2" placeholder="頭の中を出しておく">${esc(a.j||"")}</textarea>
-    <div style="text-align:right;margin-top:8px"><button class="ghost" id="amSave">${a.g||a.one||a.j?"更新":"書いた"}</button></div>
+    <div class="am-st"><b>1</b>方向を決める <small>1分・書けない日はなくてOK</small></div>
+    ${carry&&!a.one?`<button class="chip am-carry" id="amCarry">昨夜の持ち越し：${esc(carry)}　↑ これにする</button>`:""}
+    <label class="f" style="margin-top:6px">今日の一番大事なこと1つ</label>
+    <input class="txt" id="amOne" placeholder="例：SGA論文のアブストと図を読む" value="${esc(a.one||"")}">
+    <label class="f">いつ・どこで</label>
+    <input class="txt" id="amWhen" placeholder="例：子どもの朝食後、iPadで" value="${esc(a.when||"")}">
+    <label class="f">つまずきそうなこと → こうする（任意）</label>
+    <input class="txt" id="amOb" placeholder="例：スマホを見たくなったら → 机に伏せる" value="${esc(a.ob||"")}">
+    <div style="text-align:right;margin-top:8px"><button class="ghost" id="amSave">${a.one?"更新":"決めた"}</button></div>
     <div class="am-st"><b>2</b>Xにトレード分析を投稿 <small>5〜10分</small></div>
     <button class="chip am-x ${a.x?"on":""}" id="amX">${a.x?"✓ 投稿した":"投稿したらタップ"}</button>
     <div class="am-st"><b>3</b>論文 <small>1本を3朝で</small><span style="color:#4fc3f7;font-size:11px;margin-left:auto">→ LEARN</span></div>
@@ -492,9 +502,9 @@ function bindMorning(k){
   const rr=()=>{ const y=window.scrollY; today(); window.scrollTo(0,y); };
   const cur=()=>D.am[k]=D.am[k]||{};
   const tidy=()=>{ const a=D.am[k]; if(a&&!Object.keys(a).some(x=>a[x]&&(!Array.isArray(a[x])||a[x].some(v=>v)))) delete D.am[k]; };
-  document.getElementById("amSave").onclick=()=>{ const a=cur(); a.g=[...app.querySelectorAll(".amg")].map(i=>i.value.trim()); if(!a.g.some(x=>x)) delete a.g;
-    a.one=document.getElementById("amOne").value.trim(); a.j=document.getElementById("amJ").value.trim(); if(!a.one) delete a.one; if(!a.j) delete a.j; tidy(); save();
-    toast(am3(k)||amJ(k)?"朝のジャーナル、記録しました":"記録しました"); rr(); };
+  document.getElementById("amSave").onclick=()=>{ const a=cur(); [["one","amOne"],["when","amWhen"],["ob","amOb"]].forEach(([f,id])=>{ const v=document.getElementById(id).value.trim(); if(v) a[f]=v; else delete a[f]; });
+    tidy(); save(); toast(D.am[k]&&D.am[k].one?"今日の方向、決まりました":"記録しました"); rr(); };
+  const ac=document.getElementById("amCarry"); if(ac) ac.onclick=()=>{ document.getElementById("amOne").value=(ntOf(dkey(addDays(new Date(),-1))).carry||""); document.getElementById("amWhen").focus(); };
   document.getElementById("amX").onclick=()=>{ const a=cur(); a.x=!a.x; if(!a.x) delete a.x; tidy(); save(); if(D.am[k]&&D.am[k].x) toast("X投稿、記録しました"); rr(); };
   document.getElementById("amPT").onchange=e=>{ D.paper.t=e.target.value.trim(); save(); };
   app.querySelectorAll("[data-pp]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.pp, a=cur(); D.paper.t=document.getElementById("amPT").value.trim();
