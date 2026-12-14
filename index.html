@@ -212,6 +212,60 @@ nav button.on b{color:var(--vio)}
 .pfc span{border-radius:8px;padding:1px 8px;background:var(--panel-2)}
 .pfc .p{color:var(--mint)}.pfc .f{color:var(--hot)}.pfc .c{color:var(--cyan)}
 .fx{margin-top:6px;font-size:12px;color:var(--fg);border-left:2px solid var(--amber);padding-left:8px}
+
+/* ───── PC（横幅1000px以上）：左にメニュー、カードは2段組み、読み物は目次｜本文。スマホは上のまま ───── */
+@media (min-width:1000px){
+  body{font-size:15.5px}
+  .wrap{max-width:1300px;padding:0 40px 48px 260px}
+  .top{position:fixed;left:0;top:0;width:220px;margin:0;border-bottom:0;background:none;backdrop-filter:none;z-index:7}
+  .top-in{flex-wrap:wrap;padding:22px 18px 0}
+  .stat{margin-left:0;width:100%;text-align:left;display:flex;align-items:baseline;gap:8px;margin-top:6px}
+  .stat small{display:inline}
+  nav{top:0;right:auto;width:220px;border-top:0;border-right:1px solid var(--line);background:var(--ink);padding:196px 12px 20px}
+  .brand span{display:block;font-size:10.5px;letter-spacing:.06em;margin-top:4px}
+  nav .in{display:flex;flex-direction:column;gap:4px;max-width:none}
+  nav button{flex-direction:row;justify-content:flex-start;align-items:baseline;gap:10px;padding:11px 14px;border-radius:12px;font-size:12px}
+  nav button b{font-size:21px;min-width:68px;text-align:left}
+  nav button:hover{background:var(--panel)}
+  nav button.on{background:var(--panel-2)}
+  .toast{bottom:28px;left:calc(50% + 110px)}
+  .modal{align-items:center}
+  .sheet{max-width:640px;border-radius:22px;max-height:86vh;padding:24px 24px 26px}
+  .screen{padding-top:28px}
+  .title{font-size:38px}
+  .card,.hero{padding:20px 22px}
+  .identity{font-size:22px}
+  textarea{font-size:15px}
+
+  /* ダッシュボード系（TODAY・BODY・REVIEW・SETUP）：カードを2段組みに */
+  body[data-tab="today"] .screen,body[data-tab="body"] .screen,body[data-tab="look"] .screen,body[data-tab="set"] .screen{display:block;columns:2;column-gap:20px}
+  body[data-tab="today"] .screen>*,body[data-tab="body"] .screen>*,body[data-tab="look"] .screen>*,body[data-tab="set"] .screen>*{break-inside:avoid;margin:0 0 16px;display:block}
+  body[data-tab="today"] .screen>.grid2,body[data-tab="body"] .screen>.grid2,body[data-tab="look"] .screen>.grid2,body[data-tab="set"] .screen>.grid2{display:grid}
+  body[data-tab="body"] .screen>:first-child,body[data-tab="look"] .screen>:first-child,body[data-tab="set"] .screen>:first-child{column-span:all}
+
+  /* MIND：左に目次、右に本文 */
+  body[data-tab="scroll"] .screen{display:grid;grid-template-columns:300px minmax(0,1fr);column-gap:28px;row-gap:18px;align-items:start}
+  body[data-tab="scroll"] .screen>:first-child{grid-column:1/-1}
+  body[data-tab="scroll"] #cardView{grid-column:2;grid-row:2;max-width:780px}
+  body[data-tab="scroll"] .clist{grid-column:1;grid-row:2;position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto;padding-right:4px}
+  .scroll{padding:26px 30px}
+  .scroll h2{font-size:23px}
+  .scroll p,.scroll .nar{font-size:16.5px;line-height:1.95}
+  .ln{font-size:16px;line-height:1.85;padding:7px 14px 8px}
+  .scroll .q{font-size:15.5px}
+  .citem:hover:not(.lock){border-color:var(--muted)}
+
+  /* FUEL：読み物は左に目次、右に本文／食材図鑑はタイル */
+  body[data-tab="fuel"] .screen{max-width:1120px}
+  body[data-tab="fuel"] .seg{align-self:flex-start}
+  body[data-fm="read"][data-tab="fuel"] #fBody{display:grid;grid-template-columns:300px minmax(0,1fr);column-gap:28px;align-items:start}
+  body[data-fm="read"][data-tab="fuel"] #lesson{grid-column:2;grid-row:1/span 60;max-width:780px}
+  body[data-fm="read"][data-tab="fuel"] #fBody>:not(#lesson){grid-column:1}
+  .fo{font-size:15px}
+  .fexp{font-size:15px;line-height:1.85}
+  body[data-tab="fuel"] .flist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+  body[data-fm="quiz"][data-tab="fuel"] #fBody{max-width:720px}
+}
 </style></head><body>
 <div class="wrap">
   <header class="top"><div class="top-in">
@@ -366,7 +420,7 @@ function todayCard(){ const n=cardUnlocked(); for(let i=0;i<n;i++) if(!D.read[i]
 /* ================= 画面 ================= */
 const app=document.getElementById("app"); let tab="today";
 function hdr(){ document.getElementById("hdrVotes").textContent=votes()+smallVotes(); }
-function setTab(t){ tab=t; document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
+function setTab(t){ tab=t; document.body.dataset.tab=t; document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===t));
   ({today,body:bodyTab,look,scroll:scrollTab,fuel:fuelTab,set:setTabScreen})[t](); hdr(); window.scrollTo(0,0); }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 
@@ -5227,7 +5281,7 @@ function shuffle(a){ const b=a.slice(); for(let i=b.length-1;i>0;i--){ const j=M
 const r0=x=>Math.round(x), r1=x=>Math.round(x*10)/10;
 
 let fmode="read", fgroup="すべて", fsort="k";
-function fuelTab(){
+function fuelTab(){ document.body.dataset.fm=fmode;
   const done=Object.keys(D.fread).length, qa=Object.values(D.fq).reduce((s,x)=>({n:s.n+x.n,ok:s.ok+x.ok}),{n:0,ok:0});
   app.innerHTML=`<section class="screen">
     <div><div class="eyebrow">FUEL</div><h1 class="title">NUTRITION LAB</h1><p class="small muted" style="margin:4px 0 0">栄養士の知識を、根拠つきで少しずつ。読み物 ${done}/${FLESSONS.length} ・ クイズ正答 ${qa.ok}/${qa.n}</p></div>
