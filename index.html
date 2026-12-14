@@ -5383,11 +5383,7 @@ function setTabScreen(){
       <div class="row" style="margin-top:10px;justify-content:space-between"><button class="ghost" id="exAdd">＋ 種目を追加</button><button class="ghost" id="exReset">はじめの種目に戻す</button></div>
     </div>
     <div style="text-align:center"><button class="cta" id="sSave">保存する</button></div>
-    <div class="card">
-      <h3>バックアップ</h3>
-      <p class="small muted" style="margin:0 0 8px">記録はこのiPhoneのこのブラウザに保存されています。内分泌アカデミーと合体したあとは「引き継ぎ」でまとめて移せます。</p>
-      <div class="row"><button class="ghost" id="bkOut">書き出す（コピー）</button><button class="ghost" id="bkIn">読み込む</button></div>
-    </div>
+
   </section>`;
   app.querySelectorAll("[data-el]").forEach(b=>b.onclick=()=>{ const e=D.ex[+b.dataset.el], l=+b.dataset.l;
     e.lv=e.lv.includes(l)? e.lv.filter(x=>x!==l) : [...e.lv,l].sort(); b.classList.toggle("on"); });
@@ -5397,8 +5393,8 @@ function setTabScreen(){
   document.getElementById("sSave").onclick=()=>{ collect();
     D.identity=val("sId")||D.identity; D.vision=[...app.querySelectorAll(".vis")].map(i=>i.value.trim()); D.trigger={when:val("sW"),what:val("sT")}; D.target=+document.getElementById("sTg").value;
     D.height=parseFloat(val("sH"))||0; D.goalW=parseFloat(val("sG"))||0; save(); toast("保存しました"); };
-  document.getElementById("bkOut").onclick=async()=>{ const t=JSON.stringify(D); try{ await navigator.clipboard.writeText(t); toast("コピーしました。メモ等に貼って保管してください"); }catch(e){ prompt("これをコピーして保管",t); } };
-  document.getElementById("bkIn").onclick=()=>{ const t=prompt("書き出したデータを貼り付けてください"); if(!t) return;
+  (document.getElementById("bkOut")||{}).onclick=async()=>{ const t=JSON.stringify(D); try{ await navigator.clipboard.writeText(t); toast("コピーしました。メモ等に貼って保管してください"); }catch(e){ prompt("これをコピーして保管",t); } };
+  (document.getElementById("bkIn")||{}).onclick=()=>{ const t=prompt("書き出したデータを貼り付けてください"); if(!t) return;
     try{ const o=JSON.parse(t); if(!o||!o.log) throw 0; D=Object.assign(D,o); save(); toast("読み込みました"); setTab("today"); }catch(e){ toast("読み込めませんでした"); } };
 }
 function collect(){ app.querySelectorAll("[data-en]").forEach(inp=>{ const e=D.ex[+inp.dataset.en]; if(e) e.n=inp.value.trim()||e.n; });
