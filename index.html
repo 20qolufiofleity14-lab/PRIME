@@ -214,6 +214,24 @@ nav button.on b{color:var(--vio)}
 .fx{margin-top:6px;font-size:12px;color:var(--fg);border-left:2px solid var(--amber);padding-left:8px}
 
 /* ───── PC（横幅1000px以上）：左にメニュー、カードは2段組み、読み物は目次｜本文。スマホは上のまま ───── */
+/* TODAY上部：最低ライン｜ぜんぶの記録 */
+.tmode{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:5px}
+.tmode button{flex:1;border:0;background:transparent;border-radius:12px;padding:10px 8px;color:var(--muted);font-weight:700;font-size:14px;cursor:pointer;line-height:1.2}
+.tmode button small{display:block;font-weight:400;font-size:10.5px;margin-top:2px}
+.tmode button.on{background:var(--panel-2);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line)}
+.tmode button i{font-style:normal;color:var(--mint);margin-left:4px}
+.minck{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:1px solid var(--line);background:var(--panel-2);border-radius:14px;padding:14px;margin-top:10px;cursor:pointer;color:var(--fg);font-size:16px;font-weight:700}
+.minck .bx{flex:none;width:30px;height:30px;border-radius:9px;border:2px solid var(--muted);display:grid;place-items:center;font-size:18px;color:transparent}
+.minck.on{border-color:color-mix(in srgb,var(--mint) 55%,var(--line))}
+.minck.on .bx{background:var(--mint);border-color:var(--mint);color:#0b1a12}
+.minck.on .t{text-decoration:line-through;text-decoration-color:var(--muted);color:var(--muted)}
+.mincl{text-align:center;padding:18px 14px;border-radius:16px;margin-top:14px;border:1px dashed var(--line);color:var(--muted);font-size:13px}
+.mincl.on{border:0;background:var(--grad);color:#140a0a}
+.mincl.on b{display:block;font-size:30px;letter-spacing:.12em;font-weight:900}
+@media (min-width:1000px){
+  body[data-tab="today"] .screen>.tmode{column-span:all;display:flex}
+  body[data-tab="today"] .screen.minscr{columns:auto;max-width:640px}
+}
 @media (min-width:1000px){
   body{font-size:15.5px}
   .wrap{max-width:1300px;padding:0 40px 48px 260px}
@@ -312,7 +330,7 @@ const TODAY=()=>dkey(new Date());
 let D={v:2,start:"",identity:"30代でいちばんかっこよくなっていく",vision:["家族と全力で遊べる体力がある","患者さんの前で、いつも余裕がある","鏡を見て、悪くないと思える"],trigger:{when:"朝、体重を測ったら",what:"スクワットを10回する"},target:3,height:0,goalW:0,ex:null,log:{},w:{},rev:{},read:{},pil:{},good:{},sleep:{},groom:{},thanks:{}};
 try{ const r=localStorage.getItem(K); if(r) D=Object.assign(D,JSON.parse(r)); }catch(e){}
 if(!Array.isArray(D.ex)) D.ex=JSON.parse(JSON.stringify(EX_DEFAULT));
-["pil","good","sleep","groom","thanks","am","nt"].forEach(k=>{ if(!D[k]||typeof D[k]!=="object") D[k]={}; });
+["pil","good","sleep","groom","thanks","am","nt","min"].forEach(k=>{ if(!D[k]||typeof D[k]!=="object") D[k]={}; });
 /* 睡眠は「その日の朝に終わった睡眠」で記録する形に変更。旧形式（その夜→翌朝）を1日後ろへずらす */
 if(!D.sleepV){ const ns={}; for(const k in D.sleep){ const a=k.split("-").map(Number); const d=new Date(a[0],a[1]-1,a[2]+1); ns[d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()]=D.sleep[k]; } D.sleep=ns; D.sleepV=2; } if(!Array.isArray(D.vision)) D.vision=[];
 /* 5つの柱：筋トレ以外の小さな行動も「なりたい自分への一票」 */
@@ -428,7 +446,48 @@ function weekRow(){ const ws=weekStart(new Date()); const t=TODAY();
   return `<div class="week">${["月","火","水","木","金","土","日"].map((n,i)=>{ const k=dkey(addDays(ws,i));
     return `<div class="wd ${trained(k)?"on":rested(k)?"rest":""} ${k===t?"today":""}"><i></i>${n}</div>`; }).join("")}</div>`; }
 
+/* ================= 最低ライン（体重・筋トレだけチェックしてクリア） ================= */
+let todayMode=(()=>{ try{ return localStorage.getItem("prime_today_mode")||"min"; }catch(e){ return "min"; } })();
+function minItems(){ const ex=id=>D.ex.find(e=>e.id===id)||EX_DEFAULT.find(e=>e.id===id);
+  const sq=ex("sq"), pu=ex("pu");
+  return [{id:"w",n:"体重をはかる"},{id:"sq",n:sq.n+" "+sq.d[0]+sq.u,ex:sq},{id:"pu",n:pu.n+" "+pu.d[0]+pu.u,ex:pu}]; }
+const minOn=(k,id)=>!!(D.min[k]&&D.min[k][id]) || (id==="w"&&!!D.w[k]);
+const minClear=k=>minItems().every(it=>minOn(k,it.id));
+function modeTabs(){ const c=minClear(TODAY());
+  return `<div class="tmode"><button data-mode="min" class="${todayMode==="min"?"on":""}">最低ライン${c?"<i>✓</i>":""}<small>これだけやればクリア</small></button><button data-mode="all" class="${todayMode==="all"?"on":""}">ぜんぶの記録<small>朝・トレーニング・夜</small></button></div>`; }
+function bindModeTabs(){ app.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>{ todayMode=b.dataset.mode; try{ localStorage.setItem("prime_today_mode",todayMode); }catch(e){} today(); window.scrollTo(0,0); }); }
+function todayMin(){
+  const k=TODAY(), its=minItems(), c=minClear(k);
+  const total=Object.keys(D.min).filter(minClear).length;
+  const ws=weekStart(new Date());
+  const wk=["月","火","水","木","金","土","日"].map((n,i)=>{ const kk=dkey(addDays(ws,i)); return `<div class="wd ${minClear(kk)?"on":""} ${kk===k?"today":""}"><i></i>${n}</div>`; }).join("");
+  app.innerHTML=`<section class="screen minscr">
+    ${modeTabs()}
+    <div class="card">
+      <div class="eyebrow">MINIMUM</div>
+      <h3 style="margin:2px 0 4px">今日の最低ライン</h3>
+      <p class="small muted" style="margin:0">これだけチェックできたら、今日はクリア。</p>
+      ${its.map(it=>`<button class="minck ${minOn(k,it.id)?"on":""}" data-mk="${it.id}"><span class="bx">✓</span><span class="t">${esc(it.n)}</span></button>`).join("")}
+      <div class="mincl ${c?"on":""}">${c?"<b>CLEAR</b>今日の最低ライン、クリアです。":"あと "+its.filter(it=>!minOn(k,it.id)).length+" つでクリア"}</div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">今週のクリア</h3><span class="small muted">累計 <b style="color:var(--fg)">${total}</b> 日</span></div>
+      <div class="week" style="margin-top:10px">${wk}</div>
+      <p class="small muted" style="margin:10px 0 0">途切れてもリセットしません。余裕がある日は「ぜんぶの記録」へ。</p>
+    </div>
+  </section>`;
+  bindModeTabs();
+  app.querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>{ const id=b.dataset.mk, was=minClear(k);
+    if(id==="w"&&D.w[k]&&!(D.min[k]&&D.min[k].w)){ toast("体重は記録済みです（ぜんぶの記録で修正できます）"); return; }
+    const m=D.min[k]=D.min[k]||{}; if(m[id]) delete m[id]; else m[id]=1; if(!Object.keys(m).length) delete D.min[k];
+    const now=minClear(k);
+    if(now&&!was){ if(!trained(k)){ const prev=D.log[k]||{}; D.log[k]=Object.assign({},prev,{lv:1,items:its.filter(x=>x.ex).map(x=>({id:x.ex.id,n:x.ex.n,u:x.ex.u,v:x.ex.d[0],s:1})),at:Date.now(),rest:false,src:"min"}); } toast("最低ライン、クリア！"); }
+    if(!now&&was&&D.log[k]&&D.log[k].src==="min"){ const L=D.log[k]; delete L.lv; delete L.items; delete L.src; delete L.rest; delete L.at; if(!Object.keys(L).length) delete D.log[k]; }
+    save(); today(); });
+  hdr();
+}
 function today(){
+  if(todayMode==="min") return todayMin();
   const k=TODAY(), done=trained(k), rest=rested(k);
   const y1=dkey(addDays(new Date(),-1)), y2=dkey(addDays(new Date(),-2));
   const wc=weekCount(weekStart(new Date())), ws=weekStreak();
@@ -437,6 +496,7 @@ function today(){
   else if(!trained(y1)&&!rested(y1)&&votes()>0) alert=`<div class="alert">昨日は休みでした。<b>2日続けて休まない</b>ために、今日はミニ1回だけで流れを戻しましょう。</div>`;
   const wt=D.w[k], card=CARDS[todayCard()], ch=challenge(), vis=D.vision.filter(x=>x), gd=D.good[k]||["","",""], sl=D.sleep[k]||{};
   app.innerHTML=`<section class="screen">
+    ${modeTabs()}
     <div class="hero">
       <div class="eyebrow">I AM</div>
       <div class="identity">「${esc(D.identity)}」人</div>
@@ -518,7 +578,7 @@ function today(){
     const bed=document.getElementById("slBed").value, wake=document.getElementById("slWake").value; if(bed||wake) D.sleep[k]={bed,wake}; save();
     toast(g.some(x=>x)?"今日を良い記憶で締めました。おやすみなさい":"記録しました"); today(); };
   app.querySelectorAll(".lvb").forEach(b=>b.onclick=()=>session(+b.dataset.lv));
-  bindMorning(k);
+  bindMorning(k); bindModeTabs();
   app.querySelectorAll(".od").forEach(b=>b.onclick=()=>{ const a=D.am[k]=D.am[k]||{}; if(a.od===b.dataset.od) delete a.od; else a.od=b.dataset.od; save(); const y=window.scrollY; today(); window.scrollTo(0,y); });
   hdr();
   const rb=document.getElementById("restBtn"); if(rb) rb.onclick=()=>checkin(null);
@@ -595,7 +655,7 @@ function session(lv){
 function checkin(work){
   const k=TODAY(), prev=D.log[k]||{};
   const cond=Object.assign({},prev.cond||{});
-  if(work){ D.log[k]=Object.assign({},prev,{lv:work.lv,items:work.items,at:Date.now(),rest:false}); save(); }
+  if(work){ D.log[k]=Object.assign({},prev,{lv:work.lv,items:work.items,at:Date.now(),rest:false}); delete D.log[k].src; save(); }
   const enc=work? pickEnc(k,work.lv) : "休むと決めて休むのも、自分で選んだこと。明日のための一日です。";
   const sheet=openSheet(`<div class="eyebrow">${work?"今日の一票":"休養日"}</div>
     <div class="encourage">${esc(enc)}</div>
