@@ -448,10 +448,8 @@ function weekRow(){ const ws=weekStart(new Date()); const t=TODAY();
 
 /* ================= 最低ライン（体重・筋トレだけチェックしてクリア） ================= */
 let todayMode=(()=>{ try{ return localStorage.getItem("prime_today_mode")||"min"; }catch(e){ return "min"; } })();
-function minItems(){ const ex=id=>D.ex.find(e=>e.id===id)||EX_DEFAULT.find(e=>e.id===id);
-  const sq=ex("sq"), pu=ex("pu");
-  return [{id:"w",n:"体重をはかる"},{id:"sq",n:sq.n+" "+sq.d[0]+sq.u,ex:sq},{id:"pu",n:pu.n+" "+pu.d[0]+pu.u,ex:pu}]; }
-const minOn=(k,id)=>!!(D.min[k]&&D.min[k][id]) || (id==="w"&&!!D.w[k]);
+function minItems(){ return [{id:"w",n:"体重をはかる"},{id:"ex",n:"運動を1つ",s:"スクワット10回など、なんでも"}]; }
+const minOn=(k,id)=>!!(D.min[k]&&D.min[k][id]) || (id==="w"&&D.w[k]!=null) || (id==="ex"&&trained(k));
 const minClear=k=>minItems().every(it=>minOn(k,it.id));
 function modeTabs(){ const c=minClear(TODAY());
   return `<div class="tmode"><button data-mode="min" class="${todayMode==="min"?"on":""}">最低ライン${c?"<i>✓</i>":""}<small>これだけやればクリア</small></button><button data-mode="all" class="${todayMode==="all"?"on":""}">ぜんぶの記録<small>朝・トレーニング・夜</small></button></div>`; }
@@ -467,7 +465,7 @@ function todayMin(){
       <div class="eyebrow">MINIMUM</div>
       <h3 style="margin:2px 0 4px">今日の最低ライン</h3>
       <p class="small muted" style="margin:0">これだけチェックできたら、今日はクリア。</p>
-      ${its.map(it=>`<button class="minck ${minOn(k,it.id)?"on":""}" data-mk="${it.id}"><span class="bx">✓</span><span class="t">${esc(it.n)}</span></button>`).join("")}
+      ${its.map(it=>`<button class="minck ${minOn(k,it.id)?"on":""}" data-mk="${it.id}"><span class="bx">✓</span><span class="t">${esc(it.n)}${it.s?`<small style="display:block;font-weight:400;font-size:12px;color:var(--muted);text-decoration:none">${esc(it.s)}</small>`:""}</span></button>`).join("")}
       <div class="mincl ${c?"on":""}">${c?"<b>CLEAR</b>今日の最低ライン、クリアです。":"あと "+its.filter(it=>!minOn(k,it.id)).length+" つでクリア"}</div>
     </div>
     <div class="card">
@@ -477,12 +475,13 @@ function todayMin(){
     </div>
   </section>`;
   bindModeTabs();
-  app.querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>{ const id=b.dataset.mk, was=minClear(k);
-    if(id==="w"&&D.w[k]&&!(D.min[k]&&D.min[k].w)){ toast("体重は記録済みです（ぜんぶの記録で修正できます）"); return; }
-    const m=D.min[k]=D.min[k]||{}; if(m[id]) delete m[id]; else m[id]=1; if(!Object.keys(m).length) delete D.min[k];
-    const now=minClear(k);
-    if(now&&!was){ if(!trained(k)){ const prev=D.log[k]||{}; D.log[k]=Object.assign({},prev,{lv:1,items:its.filter(x=>x.ex).map(x=>({id:x.ex.id,n:x.ex.n,u:x.ex.u,v:x.ex.d[0],s:1})),at:Date.now(),rest:false,src:"min"}); } toast("最低ライン、クリア！"); }
-    if(!now&&was&&D.log[k]&&D.log[k].src==="min"){ const L=D.log[k]; delete L.lv; delete L.items; delete L.src; delete L.rest; delete L.at; if(!Object.keys(L).length) delete D.log[k]; }
+  app.querySelectorAll("[data-mk]").forEach(b=>b.onclick=()=>{ const id=b.dataset.mk, was=minClear(k), m=D.min[k]=D.min[k]||{};
+    if(id==="w"&&D.w[k]!=null&&!m.w){ toast("体重は記録済みです（ぜんぶの記録で直せます）"); return; }
+    if(id==="ex"&&trained(k)&&D.log[k].src!=="min"){ toast("今日はもうトレーニング済みです"); return; }
+    if(m[id]){ delete m[id]; if(id==="ex"&&D.log[k]&&D.log[k].src==="min"){ const L=D.log[k]; ["lv","items","src","rest","at"].forEach(f=>delete L[f]); if(!Object.keys(L).length) delete D.log[k]; } }
+    else { m[id]=1; if(id==="ex"&&!trained(k)) D.log[k]=Object.assign({},D.log[k]||{},{lv:1,items:[{id:"min",n:"運動を1つ",u:"",v:0,s:1}],at:Date.now(),rest:false,src:"min"}); }
+    if(!Object.keys(m).length) delete D.min[k];
+    if(!was&&minClear(k)) toast("最低ライン、クリア！");
     save(); today(); });
   hdr();
 }
